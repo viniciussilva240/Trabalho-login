@@ -41,18 +41,24 @@ export default function TecnicosTela() {
     setSalvando(true);
     try {
       if (editando?.id) {
-        await tecnicosService.atualizar(editando.id, { nome });
-        Alert.alert('Sucesso', 'Técnico atualizado!');
+        const res = await tecnicosService.atualizar(editando.id, { nome });
+        const msg = (res.data as any)?.mensagem ?? 'Técnico atualizado!';
+        Alert.alert('Sucesso', msg);
       } else {
-        await tecnicosService.criar({ nome });
-        Alert.alert('Sucesso', 'Técnico cadastrado!');
+        const res = await tecnicosService.criar({ nome });
+        const msg = (res.data as any)?.mensagem ?? 'Técnico cadastrado!';
+        Alert.alert('Sucesso', msg);
       }
       setModalVisivel(false);
       setEditando(null);
       setNome('');
       listar();
-    } catch {
-      Alert.alert('Erro', 'Não foi possível salvar o técnico.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.mensagem
+        ?? err?.response?.data?.message
+        ?? err?.message
+        ?? 'Não foi possível salvar o técnico.';
+      Alert.alert('Erro', msg);
     } finally {
       setSalvando(false);
     }
@@ -69,11 +75,16 @@ export default function TecnicosTela() {
           text: 'Excluir', style: 'destructive',
           onPress: async () => {
             try {
-              await tecnicosService.deletar(tecnico.id!);
-              Alert.alert('Sucesso', 'Técnico excluído!');
+              const res = await tecnicosService.deletar(tecnico.id!);
+              const msg = (res.data as any)?.mensagem ?? 'Técnico excluído!';
+              Alert.alert('Sucesso', msg);
               listar();
-            } catch {
-              Alert.alert('Erro', 'Não foi possível excluir.');
+            } catch (err: any) {
+              const msg = err?.response?.data?.mensagem
+                ?? err?.response?.data?.message
+                ?? err?.message
+                ?? 'Não foi possível excluir.';
+              Alert.alert('Erro', msg);
             }
           },
         },

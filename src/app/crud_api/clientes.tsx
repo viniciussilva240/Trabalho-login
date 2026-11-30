@@ -9,8 +9,9 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { clientesService, type Cliente } from '../../services/clientesService';
 
 const VAZIO: Omit<Cliente, 'id'> = {
-  nome: '', telefone: '', cpfCnpj: '', email: '',
-  rua: '', numero: '', bairro: '', cep: '', observacoes: '',
+  nome_completo: '', telefone: '', cpf_cnpj: '', email: '',
+  rua: '', numero: '', complemento: '', bairro: '',
+  cep: '', cidade: '', estado: '', observacoes: '',
 };
 
 export default function ClientesTela() {
@@ -39,25 +40,31 @@ export default function ClientesTela() {
 
   // ── POST / PUT ────────────────────────────────────────
   async function salvar() {
-    if (!form.nome.trim() || !form.telefone.trim()) {
+    if (!form.nome_completo.trim() || !form.telefone.trim()) {
       Alert.alert('Atenção', 'Nome e Telefone são obrigatórios.');
       return;
     }
     setSalvando(true);
     try {
       if (editando?.id) {
-        await clientesService.atualizar(editando.id, form);
-        Alert.alert('Sucesso', 'Cliente atualizado!');
+        const res = await clientesService.atualizar(editando.id, form);
+        const msg = (res.data as any)?.mensagem ?? 'Cliente atualizado!';
+        Alert.alert('Sucesso', msg);
       } else {
-        await clientesService.criar(form);
-        Alert.alert('Sucesso', 'Cliente cadastrado!');
+        const res = await clientesService.criar(form);
+        const msg = (res.data as any)?.mensagem ?? 'Cliente cadastrado!';
+        Alert.alert('Sucesso', msg);
       }
       setModalVisivel(false);
       setEditando(null);
       setForm(VAZIO);
       listar();
-    } catch {
-      Alert.alert('Erro', 'Não foi possível salvar o cliente.');
+    } catch (err: any) {
+      const msg = err?.response?.data?.mensagem
+        ?? err?.response?.data?.message
+        ?? err?.message
+        ?? 'Não foi possível salvar o cliente.';
+      Alert.alert('Erro', msg);
     } finally {
       setSalvando(false);
     }
@@ -67,18 +74,23 @@ export default function ClientesTela() {
   function confirmarDelete(cliente: Cliente) {
     Alert.alert(
       'Excluir Cliente',
-      `Deseja excluir "${cliente.nome}"?`,
+      `Deseja excluir "${cliente.nome_completo}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Excluir', style: 'destructive',
           onPress: async () => {
             try {
-              await clientesService.deletar(cliente.id!);
-              Alert.alert('Sucesso', 'Cliente excluído!');
+              const res = await clientesService.deletar(cliente.id!);
+              const msg = (res.data as any)?.mensagem ?? 'Cliente excluído!';
+              Alert.alert('Sucesso', msg);
               listar();
-            } catch {
-              Alert.alert('Erro', 'Não foi possível excluir.');
+            } catch (err: any) {
+              const msg = err?.response?.data?.mensagem
+                ?? err?.response?.data?.message
+                ?? err?.message
+                ?? 'Não foi possível excluir.';
+              Alert.alert('Erro', msg);
             }
           },
         },
@@ -89,10 +101,17 @@ export default function ClientesTela() {
   function abrirEditar(cliente: Cliente) {
     setEditando(cliente);
     setForm({
-      nome: cliente.nome, telefone: cliente.telefone,
-      cpfCnpj: cliente.cpfCnpj ?? '', email: cliente.email ?? '',
-      rua: cliente.rua ?? '', numero: cliente.numero ?? '',
-      bairro: cliente.bairro ?? '', cep: cliente.cep ?? '',
+      nome_completo: cliente.nome_completo,
+      telefone: cliente.telefone,
+      cpf_cnpj: cliente.cpf_cnpj ?? '',
+      email: cliente.email ?? '',
+      rua: cliente.rua ?? '',
+      numero: cliente.numero ?? '',
+      complemento: cliente.complemento ?? '',
+      bairro: cliente.bairro ?? '',
+      cep: cliente.cep ?? '',
+      cidade: cliente.cidade ?? '',
+      estado: cliente.estado ?? '',
       observacoes: cliente.observacoes ?? '',
     });
     setModalVisivel(true);
@@ -104,7 +123,6 @@ export default function ClientesTela() {
     setModalVisivel(true);
   }
 
-  // ── RENDER ────────────────────────────────────────────
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar style="light" />
@@ -134,10 +152,11 @@ export default function ClientesTela() {
                 <MaterialIcons name="person" size={24} color="#1565C0" />
               </View>
               <View style={styles.cardInfo}>
-                <Text style={styles.cardNome}>{item.nome}</Text>
+                <Text style={styles.cardNome}>{item.nome_completo}</Text>
                 <Text style={styles.cardSub}>📞 {item.telefone}</Text>
                 {item.email ? <Text style={styles.cardSub}>✉️ {item.email}</Text> : null}
-                {item.cpfCnpj ? <Text style={styles.cardSub}>📄 {item.cpfCnpj}</Text> : null}
+                {item.cpf_cnpj ? <Text style={styles.cardSub}>📄 {item.cpf_cnpj}</Text> : null}
+                {item.cidade ? <Text style={styles.cardSub}>📍 {item.cidade}{item.estado ? ` - ${item.estado}` : ''}</Text> : null}
               </View>
               <View style={styles.acoes}>
                 <TouchableOpacity onPress={() => abrirEditar(item)} style={styles.btnEditar}>
@@ -167,14 +186,17 @@ export default function ClientesTela() {
 
             <ScrollView showsVerticalScrollIndicator={false}>
               {[
-                { label: 'Nome *', key: 'nome', placeholder: 'Nome completo' },
+                { label: 'Nome Completo *', key: 'nome_completo', placeholder: 'Nome completo' },
                 { label: 'Telefone *', key: 'telefone', placeholder: '(11) 99999-9999', keyboard: 'phone-pad' },
-                { label: 'CPF/CNPJ', key: 'cpfCnpj', placeholder: '000.000.000-00' },
+                { label: 'CPF/CNPJ', key: 'cpf_cnpj', placeholder: '000.000.000-00' },
                 { label: 'E-mail', key: 'email', placeholder: 'email@exemplo.com', keyboard: 'email-address' },
                 { label: 'Rua', key: 'rua', placeholder: 'Rua das Flores' },
                 { label: 'Número', key: 'numero', placeholder: '123' },
+                { label: 'Complemento', key: 'complemento', placeholder: 'Apto 10' },
                 { label: 'Bairro', key: 'bairro', placeholder: 'Centro' },
                 { label: 'CEP', key: 'cep', placeholder: '00000-000' },
+                { label: 'Cidade', key: 'cidade', placeholder: 'São Paulo' },
+                { label: 'Estado', key: 'estado', placeholder: 'SP' },
                 { label: 'Observações', key: 'observacoes', placeholder: 'Observações...' },
               ].map(({ label, key, placeholder, keyboard }) => (
                 <View key={key}>
@@ -242,7 +264,6 @@ const styles = StyleSheet.create({
   acoes: { flexDirection: 'row', gap: 6 },
   btnEditar: { padding: 6, backgroundColor: '#e8f0fe', borderRadius: 8 },
   btnDeletar: { padding: 6, backgroundColor: '#fee2e2', borderRadius: 8 },
-  // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalBox: {
     backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20,

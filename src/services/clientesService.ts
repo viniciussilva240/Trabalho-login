@@ -2,19 +2,23 @@ import api from './api';
 
 export type Cliente = {
   id?: number;
-  nome: string;
+  nome_completo: string;
   telefone: string;
-  cpfCnpj?: string;
+  cpf_cnpj?: string;
   email?: string;
   rua?: string;
   numero?: string;
+  complemento?: string;
   bairro?: string;
   cep?: string;
+  cidade?: string;
+  estado?: string;
   observacoes?: string;
+  ativo?: number;
 };
 
 export const clientesService = {
-  listar: () => api.get<Cliente[]>('/clientes'),
+  listar: () => api.get<{ value: Cliente[]; Count: number }>('/clientes'),
 
   buscarPorId: (id: number) => api.get<Cliente>(`/clientes/${id}`),
 

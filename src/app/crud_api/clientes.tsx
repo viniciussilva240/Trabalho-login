@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
-  StyleSheet, ActivityIndicator, Alert, Modal, ScrollView,
+  StyleSheet, ActivityIndicator, Alert, Modal, ScrollView, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -71,29 +71,34 @@ export default function ClientesTela() {
   }
 
   // ── DELETE ────────────────────────────────────────────
+  async function executarDelete(cliente: Cliente) {
+    try {
+      const res = await clientesService.deletar(cliente.id!);
+      const msg = (res.data as any)?.mensagem ?? 'Cliente excluído!';
+      Alert.alert('Sucesso', msg);
+      listar();
+    } catch (err: any) {
+      const msg = err?.response?.data?.mensagem
+        ?? err?.response?.data?.message
+        ?? err?.message
+        ?? 'Não foi possível excluir.';
+      Alert.alert('Erro', msg);
+    }
+  }
+
   function confirmarDelete(cliente: Cliente) {
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Deseja excluir "${cliente.nome_completo}"?`)) {
+        executarDelete(cliente);
+      }
+      return;
+    }
     Alert.alert(
       'Excluir Cliente',
       `Deseja excluir "${cliente.nome_completo}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir', style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await clientesService.deletar(cliente.id!);
-              const msg = (res.data as any)?.mensagem ?? 'Cliente excluído!';
-              Alert.alert('Sucesso', msg);
-              listar();
-            } catch (err: any) {
-              const msg = err?.response?.data?.mensagem
-                ?? err?.response?.data?.message
-                ?? err?.message
-                ?? 'Não foi possível excluir.';
-              Alert.alert('Erro', msg);
-            }
-          },
-        },
+        { text: 'Excluir', style: 'destructive', onPress: () => executarDelete(cliente) },
       ]
     );
   }

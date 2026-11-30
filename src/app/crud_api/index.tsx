@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { useCrudAuth } from '../../context/CrudAuthContext';
 
 type Rota = {
   titulo: string;
@@ -27,6 +29,16 @@ const ROTAS: Rota[] = [
 ];
 
 export default function CrudApiHome() {
+  const { logado, logout } = useCrudAuth();
+
+  useEffect(() => {
+    if (!logado) {
+      router.replace('/crud_api/login' as any);
+    }
+  }, [logado]);
+
+  if (!logado) return null;
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar style="light" />
@@ -51,6 +63,15 @@ export default function CrudApiHome() {
             <MaterialIcons name="chevron-right" size={24} color="#94a3b8" />
           </TouchableOpacity>
         ))}
+
+        {/* Logout */}
+        <TouchableOpacity
+          style={styles.botaoLogout}
+          onPress={() => { logout(); router.replace('/dashboard' as any); }}
+        >
+          <MaterialIcons name="logout" size={18} color="#dc2626" />
+          <Text style={styles.botaoLogoutTexto}>Sair</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -76,4 +97,11 @@ const styles = StyleSheet.create({
   cardTexto: { flex: 1 },
   cardTitulo: { fontSize: 16, fontWeight: 'bold', color: '#1e293b' },
   cardDesc: { fontSize: 13, color: '#64748b', marginTop: 3 },
+  botaoLogout: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 8, marginTop: 'auto', paddingVertical: 14,
+    borderRadius: 12, borderWidth: 1, borderColor: '#fecaca',
+    backgroundColor: '#fef2f2',
+  },
+  botaoLogoutTexto: { color: '#dc2626', fontWeight: 'bold', fontSize: 15 },
 });

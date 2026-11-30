@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, FlatList,
-  StyleSheet, ActivityIndicator, Alert, Modal,
+  StyleSheet, ActivityIndicator, Alert, Modal, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -65,29 +65,34 @@ export default function TecnicosTela() {
   }
 
   // ── DELETE ────────────────────────────────────────────
+  async function executarDelete(tecnico: Tecnico) {
+    try {
+      const res = await tecnicosService.deletar(tecnico.id!);
+      const msg = (res.data as any)?.mensagem ?? 'Técnico excluído!';
+      Alert.alert('Sucesso', msg);
+      listar();
+    } catch (err: any) {
+      const msg = err?.response?.data?.mensagem
+        ?? err?.response?.data?.message
+        ?? err?.message
+        ?? 'Não foi possível excluir.';
+      Alert.alert('Erro', msg);
+    }
+  }
+
   function confirmarDelete(tecnico: Tecnico) {
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Deseja excluir "${tecnico.nome}"?`)) {
+        executarDelete(tecnico);
+      }
+      return;
+    }
     Alert.alert(
       'Excluir Técnico',
       `Deseja excluir "${tecnico.nome}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir', style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await tecnicosService.deletar(tecnico.id!);
-              const msg = (res.data as any)?.mensagem ?? 'Técnico excluído!';
-              Alert.alert('Sucesso', msg);
-              listar();
-            } catch (err: any) {
-              const msg = err?.response?.data?.mensagem
-                ?? err?.response?.data?.message
-                ?? err?.message
-                ?? 'Não foi possível excluir.';
-              Alert.alert('Erro', msg);
-            }
-          },
-        },
+        { text: 'Excluir', style: 'destructive', onPress: () => executarDelete(tecnico) },
       ]
     );
   }

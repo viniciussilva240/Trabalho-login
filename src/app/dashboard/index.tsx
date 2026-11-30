@@ -54,6 +54,14 @@ const bimestres: CardBimestre[] = [
     cor: '#0d7c3d',
     corFundo: '#e8f5e9',
   },
+  {
+    titulo: 'CRUD API',
+    descricao: 'Clientes e Técnicos — Axios',
+    rota: '/crud_api',
+    icone: 'storage',
+    cor: '#1565C0',
+    corFundo: '#e8f0fe',
+  },
 ];
 
 export default function Dashboard() {

@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Izaeltec</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+
+    header {
+      background: linear-gradient(135deg, #1a1f2e, #252d40);
+      padding: 40px 60px;
+      border-bottom: 1px solid #2d3748;
+    }
+    header h1 { font-size: 2.4rem; font-weight: 700; color: #63b3ed; margin-bottom: 8px; }
+    header p { color: #a0aec0; font-size: 1rem; max-width: 700px; line-height: 1.6; }
+    .base-urls { margin-top: 20px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .base-url { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; }
+    .base-url span { color: #94a3b8; margin-right: 8px; }
+    .base-url code { color: #38bdf8; font-family: 'Courier New', monospace; }
+
+    main { padding: 40px 60px; max-width: 1200px; margin: 0 auto; }
+
+    .section-title {
+      font-size: 1.3rem; font-weight: 600; color: #e2e8f0;
+      margin: 40px 0 16px; padding-bottom: 8px;
+      border-bottom: 1px solid #2d3748;
+    }
+
+    table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
+    th { background: #1e293b; color: #94a3b8; text-align: left; padding: 12px 16px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    td { padding: 12px 16px; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+    td:first-child { font-family: 'Courier New', monospace; color: #38bdf8; font-weight: 600; }
+    tr:hover td { background: #1a2234; }
+
+    .methods-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-bottom: 40px; }
+    .method-card { background: #1e293b; border-radius: 10px; padding: 18px; border: 1px solid #2d3748; }
+    .method-card p { font-size: 0.85rem; color: #94a3b8; line-height: 1.5; margin-top: 8px; }
+
+    .method-badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; font-family: monospace; }
+    .badge-get    { background: #0f4c2a; color: #4ade80; }
+    .badge-post   { background: #1e3a5f; color: #60a5fa; }
+    .badge-patch  { background: #3d2b00; color: #fbbf24; }
+    .badge-put    { background: #2d1b4e; color: #c084fc; }
+    .badge-delete { background: #4c0f0f; color: #f87171; }
+
+    .endpoint-card { background: #1a1f2e; border: 1px solid #2d3748; border-radius: 12px; margin-bottom: 14px; overflow: hidden; }
+    .endpoint-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; cursor: pointer; user-select: none; transition: background 0.2s; }
+    .endpoint-header:hover { background: #1e293b; }
+    .endpoint-header h3 { font-size: 0.95rem; color: #e2e8f0; font-weight: 600; flex: 1; }
+    .endpoint-url { font-family: 'Courier New', monospace; font-size: 0.78rem; color: #64748b; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .arrow { color: #64748b; font-size: 0.8rem; transition: transform 0.2s; }
+    .arrow.open { transform: rotate(90deg); }
+
+    .endpoint-body { display: none; padding: 0 20px 20px; border-top: 1px solid #2d3748; }
+    .endpoint-body.open { display: block; }
+
+    .code-block { background: #0d1117; border: 1px solid #2d3748; border-radius: 8px; padding: 16px; margin-top: 10px; overflow-x: auto; }
+    .code-block pre { font-family: 'Courier New', monospace; font-size: 0.82rem; color: #e2e8f0; white-space: pre; }
+    .code-label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 14px; margin-bottom: 6px; }
+    .status-badge { display: inline-block; background: #0f4c2a; color: #4ade80; border-radius: 6px; padding: 3px 10px; font-size: 0.78rem; font-weight: 600; margin-top: 14px; }
+
+    .tab-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { padding: 8px 18px; border-radius: 8px; border: 1px solid #2d3748; background: #1e293b; color: #94a3b8; cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+    .tab-btn:hover { border-color: #4a5568; color: #e2e8f0; }
+    .tab-btn.active { color: #fff; border-color: transparent; }
+    .tab-btn.active.get    { background: #0f4c2a; color: #4ade80; }
+    .tab-btn.active.post   { background: #1e3a5f; color: #60a5fa; }
+    .tab-btn.active.delete { background: #4c0f0f; color: #f87171; }
+    .tab-btn.active.all    { background: #334155; color: #e2e8f0; }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    footer { text-align: center; padding: 30px; color: #4a5568; font-size: 0.85rem; border-top: 1px solid #1e293b; margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>API Izaeltec</h1>
+  <p>A RESTful API for managing the core operations of a technical assistance service. Full CRUD support for all main entities in the service workflow.</p>
+  <div class="base-urls">
+    <div class="base-url"><span>Production</span><code>https://apiizaeltec.dev.vilhena.ifro.edu.br</code></div>
+    <div class="base-url"><span>Local</span><code>http://localhost:3000</code></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- RESOURCES -->
+  <h2 class="section-title">Resources</h2>
+  <table>
+    <thead><tr><th>Resource</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>/clientes</td><td>Manages customer records</td></tr>
+      <tr><td>/clientes/rapido</td><td>Quick customer registration (name + phone only)</td></tr>
+      <tr><td>/tecnicos</td><td>Manages technician records</td></tr>
+      <tr><td>/equipamentos</td><td>Manages equipment registered for service</td></tr>
+      <tr><td>/tipo-equipamentos</td><td>Manages equipment type categories</td></tr>
+      <tr><td>/marcas</td><td>Manages equipment brands</td></tr>
+      <tr><td>/produtos</td><td>Manages products used in service orders</td></tr>
+      <tr><td>/fornecedores</td><td>Manages supplier records</td></tr>
+      <tr><td>/ordens</td><td>Manages service orders</td></tr>
+      <tr><td>/tags</td><td>Manages tags for service orders</td></tr>
+      <tr><td>/tipo-servicos</td><td>Manages service type categories</td></tr>
+      <tr><td>/status-servico</td><td>Manages the status of service orders</td></tr>
+    </tbody>
+  </table>
+
+  <!-- OVERVIEW -->
+  <h2 class="section-title">Endpoints Overview</h2>
+  <div class="methods-grid">
+    <div class="method-card"><span class="method-badge badge-get">GET</span><p>Retrieve lists of records for all resources <strong>(20 requests)</strong></p></div>
+    <div class="method-card"><span class="method-badge badge-post">POST</span><p>Create new records including <code>/clientes/rapido</code> <strong>(27 requests)</strong></p></div>
+    <div class="method-card"><span class="method-badge badge-patch">PATCH</span><p>Partially update existing records by ID <strong>(7 requests)</strong></p></div>
+    <div class="method-card"><span class="method-badge badge-put">PUT</span><p>Fully replace existing records by ID <strong>(4 requests)</strong></p></div>
+    <div class="method-card"><span class="method-badge badge-delete">DELETE</span><p>Remove records by ID <strong>(10 requests)</strong></p></div>
+  </div>
+
+  <!-- TABS -->
+  <h2 class="section-title">Endpoints</h2>
+  <div class="tab-bar">
+    <button class="tab-btn active all" onclick="showTab('all', this)">All</button>
+    <button class="tab-btn get"    onclick="showTab('get', this)">GET</button>
+    <button class="tab-btn post"   onclick="showTab('post', this)">POST</button>
+    <button class="tab-btn delete" onclick="showTab('delete', this)">DELETE</button>
+  </div>
+
+  <!-- ALL -->
+  <div id="tab-all" class="tab-content active">
+
+    <!-- POST /clientes/rapido -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>ClientesRapido</h3>
+        <span class="endpoint-url">http://localhost:3000/clientes/rapido</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "vinicius silva martins costa",
+  "telefone": "11999999299"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'http://localhost:3000/clientes/rapido' \
+--header 'Content-Type: application/json' \
+--data '{
+  "nome": "vinicius silva martins costa",
+  "telefone": "11999999299"
+}'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /clientes -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Clientes</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "UsuarioExemplo",
+  "telefone": "11999999999",
+  "cpfCnpj": "123.456.786-00",
+  "email": "joao@email.com",
+  "rua": "Rua das Flores",
+  "numero": "123",
+  "bairro": "Centro",
+  "cep": "01001-000",
+  "observacoes": "Cliente Exemplo"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "UsuarioExemplo", "telefone": "11999999999", ... }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /clientes -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Clientes</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /tecnicos -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Técnicos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tecnicos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "Carlos Técnico"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tecnicos' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "Carlos Técnico" }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /tecnicos -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Técnicos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tecnicos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tecnicos'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /marcas -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Marcas</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/marcas</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "Samsung"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/marcas' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "Samsung" }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /marcas -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Marcas</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/marcas</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/marcas'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /tipo-equipamentos -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Tipo Equipamentos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tipo-equipamentos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "Notebook"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tipo-equipamentos' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "Notebook" }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /tipo-equipamentos -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Tipo Equipamentos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tipo-equipamentos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tipo-equipamentos'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /equipamentos -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Equipamentos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/equipamentos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "cliente": 1,
+  "marca": 1,
+  "modelo": "Galaxy S21",
+  "numeroDeSerie": "SN123456",
+  "tipoEquipamento": 1,
+  "email": "joao@email.com"
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/equipamentos' \
+--header 'Content-Type: application/json' \
+--data '{ "cliente": 1, "marca": 1, "modelo": "Galaxy S21", ... }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /equipamentos -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Equipamentos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/equipamentos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/equipamentos'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /tags -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Tags</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tags</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "Urgente",
+  "corIndex": 1
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tags' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "Urgente", "corIndex": 1 }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /tags -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Tags</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/tags</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/tags'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /ordens -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Ordens</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/ordens</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "relatoCliente": "Tela quebrada",
+  "dataEntrada": "2026-04-12",
+  "diagnosticoTecnico": "Trinca no display",
+  "servicoRealizado": "Troca de tela",
+  "observacoesServico": "Peça importada",
+  "dataFinal": "2026-04-15",
+  "valorVariante": 350.00,
+  "cliente": 1,
+  "equipamento": 2,
+  "tecnico": 1,
+  "status": 1
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/ordens' \
+--header 'Content-Type: application/json' \
+--data '{ "relatoCliente": "Tela quebrada", "cliente": 1, ... }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /ordens -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Ordens</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/ordens</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/ordens'</pre></div>
+      </div>
+    </div>
+
+    <!-- POST /produtos -->
+    <div class="endpoint-card" data-method="post">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-post">POST</span>
+        <h3>Produtos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/produtos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">Request Body</p>
+        <div class="code-block"><pre>{
+  "nome": "Tela LCD",
+  "tipo": 1,
+  "marca": 1,
+  "preco": 250.00,
+  "quantidade": 10
+}</pre></div>
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/produtos' \
+--header 'Content-Type: application/json' \
+--data '{ "nome": "Tela LCD", "preco": 250.00, "quantidade": 10, ... }'</pre></div>
+      </div>
+    </div>
+
+    <!-- GET /produtos -->
+    <div class="endpoint-card" data-method="get">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-get">GET</span>
+        <h3>Produtos</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/produtos</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location 'https://apiizaeltec.dev.vilhena.ifro.edu.br/produtos'</pre></div>
+      </div>
+    </div>
+
+    <!-- DELETE /clientes/15 -->
+    <div class="endpoint-card" data-method="delete">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-delete">DELETE</span>
+        <h3>Clientes</h3>
+        <span class="endpoint-url">https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes/15</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location --request DELETE \
+'https://apiizaeltec.dev.vilhena.ifro.edu.br/clientes/15'</pre></div>
+        <div class="status-badge">200 OK</div>
+        <p class="code-label">Example Response</p>
+        <div class="code-block"><pre>{
+  "message": "Cliente deletado."
+}</pre></div>
+      </div>
+    </div>
+
+    <!-- DELETE /status-servico/2 -->
+    <div class="endpoint-card" data-method="delete">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-delete">DELETE</span>
+        <h3>Status Serviço</h3>
+        <span class="endpoint-url">http://localhost:3000/status-servico/2</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location --request DELETE 'http://localhost:3000/status-servico/2'</pre></div>
+        <div class="status-badge">200 OK</div>
+        <p class="code-label">Example Response</p>
+        <div class="code-block"><pre>{
+  "message": "Status deletado."
+}</pre></div>
+      </div>
+    </div>
+
+    <!-- DELETE /tecnicos/2 -->
+    <div class="endpoint-card" data-method="delete">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-delete">DELETE</span>
+        <h3>Técnicos</h3>
+        <span class="endpoint-url">http://localhost:3000/tecnicos/2</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location --request DELETE 'http://localhost:3000/tecnicos/2'</pre></div>
+        <div class="status-badge">200 OK</div>
+        <p class="code-label">Example Response</p>
+        <div class="code-block"><pre>{
+  "message": "Técnico deletado."
+}</pre></div>
+      </div>
+    </div>
+
+    <!-- DELETE /tipo-servicos/2 -->
+    <div class="endpoint-card" data-method="delete">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method-badge badge-delete">DELETE</span>
+        <h3>Tipo Serviços</h3>
+        <span class="endpoint-url">http://localhost:3000/tipo-servicos/2</span>
+        <span class="arrow">▶</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="code-label">curl</p>
+        <div class="code-block"><pre>curl --location --request DELETE 'http://localhost:3000/tipo-servicos/2'</pre></div>
+        <div class="status-badge">200 OK</div>
+        <p class="code-label">Example Response</p>
+        <div class="code-block"><pre>{
+  "message": "Tipo Status deletado."
+}</pre></div>
+      </div>
+    </div>
+
+  </div><!-- end tab-all -->
+
+</main>
+
+<footer>
+  API Izaeltec &mdash; IFRO Vilhena &mdash; Technical Assistance Service
+</footer>
+
+<script>
+  function toggle(header) {
+    const body = header.nextElementSibling;
+    const arrow = header.querySelector('.arrow');
+    body.classList.toggle('open');
+    arrow.classList.toggle('open');
+  }
+
+  function showTab(method, btn) {
+    // update buttons
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    const all = document.getElementById('tab-all');
+    all.classList.add('active');
+
+    const cards = all.querySelectorAll('.endpoint-card');
+    cards.forEach(card => {
+      if (method === 'all') {
+        card.style.display = '';
+      } else {
+        card.style.display = card.dataset.method === method ? '' : 'none';
+      }
+    });
+  }
+</script>
+
+</body>
+</html>
